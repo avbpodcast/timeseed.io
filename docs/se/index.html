@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sovereign Encryption</title>
+<meta name="description" content="Sovereign Encryption: post-quantum encryption in a single file that runs on your own device.">
+<meta name="referrer" content="no-referrer">
+<style>
+:root{color-scheme:light;--paper:#ffffff;--ink:#0d0f12;--ink-soft:#3b4048;--mark:#e29418;
+--body:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;justify-content:center;
+padding:clamp(40px,9vh,120px) 24px;background:var(--paper);color:var(--ink);
+font-family:var(--body);font-size:clamp(18px,1.05rem + .3vw,22px);line-height:1.5;
+-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.leaf{align-items:center}
+main{width:100%;max-width:31em;display:flex;flex-direction:column;align-items:center;gap:1.9em;text-align:center}
+p{margin:0}
+.caps{font-size:.74em;letter-spacing:.34em;text-transform:uppercase;padding-left:.34em}
+.caps a{text-decoration:none}
+.caps a:hover{text-decoration:underline}
+.rule{display:block;width:min(100%,15em);height:.5em;fill:var(--ink)}
+.fleuron{display:block;width:4.2em;height:.7em;fill:var(--ink)}
+.fleuron .mark{fill:var(--mark)}
+.account{max-width:24em;text-align:justify;hyphens:auto;-webkit-hyphens:auto;text-wrap:pretty}
+.account::first-letter{float:left;font-size:4.15em;line-height:.76;padding:.08em .09em 0 0}
+.aside{font-style:italic;font-size:1.12em;max-width:19em;text-wrap:balance}
+.verdict{display:flex;flex-direction:column;align-items:center;gap:.25em}
+h1{margin:0;font-style:italic;font-weight:400;font-size:clamp(3.2rem,15vw,6.4rem);line-height:1;letter-spacing:-.01em}
+h1.long{font-size:clamp(2.3rem,9.5vw,3.9rem);line-height:1.05}
+.note{max-width:24em;text-wrap:balance}
+.text{width:100%;text-align:left;font-size:.9em;display:flex;flex-direction:column;gap:1.5em}
+.text h2{margin:0 0 .5em;font-weight:400;font-size:.8em;letter-spacing:.3em;text-transform:uppercase}
+.text p+p{margin-top:.7em}
+.text ul,.text ol{margin:0;padding-left:1.2em}
+.text li+li{margin-top:.35em}
+dl{margin:0}
+dt{font-style:italic}
+dd{margin:0 0 .8em;color:var(--ink-soft)}
+dd:last-child{margin-bottom:0}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:var(--ink-soft)}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+::selection{background:var(--mark);color:var(--ink)}
+.fill{background:#ffe45c;padding:0 .25em;font-style:normal;letter-spacing:0;text-transform:none}
+@media print{body{min-height:0;padding:0}}
+</style></head>
+<body>
+<main>
+
+<p class="caps">timeseed.io / se</p>
+<svg class="rule" viewBox="0 0 300 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q150 0 300 4 Q150 8 0 4Z"/></svg>
+<p class="account">Sovereign Encryption is an envelope for a message. You encrypt on your own device, paste the result into any messenger or e-mail, and only the person it was written for can open it.</p>
+<p class="aside">It does not run from this website.</p>
+<svg class="fleuron" viewBox="0 0 84 14" aria-hidden="true"><path d="M7 1 L13 7 L7 13 L1 7Z M77 1 L83 7 L77 13 L71 7Z"/><path class="mark" d="M42 0 L49 7 L42 14 L35 7Z"/></svg>
+<div class="verdict"><p class="caps">One file, offline</p><h1 class="long">Sovereign Encryption</h1></div>
+<p class="note">Download the file, check it against its published checksum, open it. <a href="https://github.com/avbpodcast/timeseed.io/releases/latest" rel="noopener">Download the latest release.</a> Backup copy, all tools in one file: <a href="https://avbforge.com/timeseed/timeseed-tools.zip" rel="noopener">timeseed-tools.zip</a>.</p>
+<div class="text">
+<section><h2>How it works</h2><ol>
+<li>Each person creates a key pair and gives the other their public key.</li>
+<li>You encrypt a message or file with the other person's public key and send the result through any channel.</li>
+<li>They open it with their private key, in their own copy of the tool.</li></ol></section>
+<section><h2>What protects a message</h2><ul>
+<li>ML-KEM-768 (FIPS 203) with AES-256-GCM.</li>
+<li>Optionally a contact secret: 12 or more words that two contacts exchange once, in person. A message then needs both ML-KEM and the secret.</li>
+<li>The tool does not prove who sent a message. Compare key fingerprints with your contact.</li></ul></section>
+<section><h2>For technical users</h2><p>Each message is encapsulated with ML-KEM-768 (FIPS 203); the shared secret, optionally combined with an Argon2id-derived contact key, passes through HKDF-SHA-256 (salt: SHA-256 of the header) to an AES-256-GCM key, with the header authenticated. Private keys are stored under Argon2id (t=5, m=128 MiB, p=1) and AES-256-GCM.</p></section>
+<section><h2>Good to know</h2><ul>
+<li>Version 2.0 opens everything earlier versions produced. Earlier versions cannot open version 2.0 messages.</li>
+<li>The source, the file formats and the checksums are in the code repository.</li>
+<li>Free software, without warranty. See the <a href="../terms.html">terms</a>.</li></ul></section>
+</div>
+
+<p class="caps"><a href="../">TimeSeed</a> &middot; <a href="../se/">Sovereign Encryption</a> &middot; <a href="../terms.html">Terms</a> &middot; <a href="../privacy.html">Privacy</a> &middot; <a href="https://allesvoorbitcoin.be/donate" rel="noopener">Donate</a></p>
+</main>
+</body></html>
