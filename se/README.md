@@ -10,7 +10,7 @@ No accounts. No servers. No tracking. Your private key never leaves the device.
 
 ## What it is
 
-`Sovereign_Encryption_073.html` is a self-contained web page. Open it in a modern browser and you get:
+`Sovereign_Encryption_074.html` is a self-contained web page. Open it in a modern browser and you get:
 
 - A **post-quantum keypair generator** (ML-KEM-768, FIPS 203).
 - A **text encryptor** that produces a hex blob you can paste into any chat.
@@ -31,11 +31,11 @@ The cryptography is **post-quantum** by design: it uses ML-KEM-768, which is bui
 
 ## Quick start
 
-1. **Open the file.** Double-click `Sovereign_Encryption_073.html` or open it from any folder. You can also host it on any static web server — it has no backend.
+1. **Open the file.** Double-click `Sovereign_Encryption_074.html` or open it from any folder. You can also host it on any static web server — it has no backend.
 2. **Step 1 — Create your identity.** Click *Generate new identity*. A keypair appears. Download the `.se.key` (private) file and keep it somewhere safe — there is no recovery. Share your public key with anyone who wants to send you messages.
 3. **Step 2 — Send.** Paste your recipient's public key (or upload their `.se.pub` file). Type a message or pick a file. Click *Encrypt*. Copy the blob or take the `.locked` file and send it through any channel.
 4. **Step 3 — Read.** Paste a blob you received (or upload a `.locked` file). Click *Decrypt*.
-5. **Optional — Contact secret.** Select a saved recipient, click *Generate words*, and give the 12 words to that person in person or on a trusted call (never through the messenger). You both type them in and click *Set secret*. The tool then reports "ML-KEM + contact secret" on every message between you.
+5. **Optional — Contact secret.** Select a saved recipient, click *Generate words*, and give the 12 words to that person in person or on a trusted call (never through the messenger). You both type them in and click *Set secret*. The tool warns about words that are not on its list (usually a typo). The recipient turns green and shows a 4-digit *match code*; the same code on both sides means you typed the same words. The tool then reports "ML-KEM + contact secret" on every message between you. Keep the words somewhere safe: you need them again if you clear your browser data or move to another device.
 
 The Welcome modal walks you through the same flow on first launch and can be re-opened from local storage if needed.
 
@@ -54,17 +54,21 @@ A new ephemeral KEM ciphertext + IV are generated for every message, so the same
 
 The contact key is stored in the address book only in encrypted form (AES-256-GCM under a key derived from your private key). The words themselves are never stored.
 
+**Why 12 words are enough.** 12 random words from a list of 10,000 give 10,000^12 combinations, about 159 bits. That is out of reach for guessing, even with a quantum computer, as long as the words come from the *Generate words* button; self-chosen words are much weaker. The list is the public [beyond-10k-wordlist](https://github.com/avbpodcast/beyond-10k-wordlist), built into the file. Its being public does not matter: the strength comes from the random pick.
+
+The **match code** is 4 digits derived from the contact key with HKDF-SHA-256. It is a typo check, not a security feature; reading it aloud gives away about 13 of those 159 bits.
+
 **Authenticity** is *not* built in. ML-KEM, like ECDH and RSA, provides confidentiality of the shared secret to whoever holds the matching secret key, but it does *not* by itself tell you which public key belongs to whom. Compare fingerprints by sight (the Identity Passport view) or over a channel you already trust. A message reported as "ML-KEM + contact secret" can only come from someone who knows that secret.
 
 ## Versions and compatibility
 
 | Build | Status | Writes | Reads |
 | ----- | ------ | ------ | ----- |
-| **073** (version 2.0) | current | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
-| 072 (version 2.0) | superseded by 073, fully compatible with it | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
+| **074** (version 2.0) | current | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
+| 073, 072 (version 2.0) | superseded by 074, fully compatible with it | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
 | 071 | kept for compatibility, no longer updated | text v7, file v8 | text v6, v7; files v6, v7, v8 |
 
-Version 2.0 (builds 072 and 073) opens everything earlier builds produced. Build 071 cannot open messages written by version 2.0. Build 073 differs from 072 only in the contact-secret controls (readable words, a copy button, a clear colour when a secret is set). Use build 071 only to write to a contact who has not upgraded yet. Identities (`.se.key`, `.se.pub`) are the same in both.
+Version 2.0 (builds 072, 073 and 074) opens everything earlier builds produced. Build 071 cannot open messages written by version 2.0. Builds 073 and 074 differ from 072 only in the contact-secret controls: readable words, a copy button, a clear colour when a secret is set, a typo check, a match code and a short "Why 12 words?" explanation. Use build 071 only to write to a contact who has not upgraded yet. Identities (`.se.key`, `.se.pub`) are the same in both.
 
 ## Verify the download
 
@@ -109,12 +113,12 @@ Each chunk uses nonce = `baseNonce || u32be(i)` and AAD = `SHA-256(header) || u3
 
 - No network requests. Verify in DevTools → Network: there should be zero entries when you load and use the page.
 - No analytics, no fonts from CDNs, no remote anything.
-- The address book is stored under the key `ts31-address-book-v1` in your browser's `localStorage`. Clear browser storage to wipe it; it does not sync.
+- The address book is stored under the key `ts31-address-book-v1` in your browser's `localStorage`. Clear browser storage to wipe it; it does not sync. Contact secrets live in the same place, encrypted, so clearing browser storage removes them too: set them again from the words you kept.
 - The self-test cache flag is stored under `ts31-self-test-passed-v1`, again purely in `localStorage`.
 
 ## Browser support
 
-Tested on recent Firefox, Chromium, and Safari. The page uses `crypto.subtle`, `crypto.getRandomValues`, WebAssembly, and `localStorage`. The startup self-test verifies that all three are present and working before letting you encrypt anything — if any check fails, the squares at the top of the page turn oxblood and the failure is shown verbatim.
+Version 2.0 has so far been tested in Chrome. Earlier builds were tested on recent Firefox, Chromium, and Safari. The page uses `crypto.subtle`, `crypto.getRandomValues`, WebAssembly, and `localStorage`. The startup self-test verifies that all three are present and working before letting you encrypt anything — if any check fails, the squares at the top of the page turn oxblood and the failure is shown verbatim.
 
 ## Build status / verification
 
@@ -130,7 +134,7 @@ When sending a pull request, please describe the behavioural change in plain lan
 
 ## License
 
-MIT, with a non-binding request that any redistribution or derivative give visible credit to *Sovereign Encryption — manuelvde*. See [LICENSE](LICENSE) for the exact terms.
+MIT, with a non-binding request that any redistribution or derivative give visible credit to *Sovereign Encryption — manuelvde*. See [licence.md](licence.md) for the exact terms.
 
 ## Support development
 

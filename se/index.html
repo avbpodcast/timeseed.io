@@ -188,7 +188,7 @@
     <h1>Encrypt anything locally. Send it through any chat. Nobody in the middle can read it.</h1>
     <p class="lead">Sovereign Encryption is a single HTML file. That's it, no installs, no apps, no .exe. Open it, generate a keypair, share your public key to a correspondent and encrypt messages and files locally. The ciphertext travels over anything like: WhatsApp, Signal, Nostr, email, paper — whichever channel you already use. No google account, no central servers, no tracking, no corporations.</p>
     <div class="hero-cta">
-      <a class="btn" href="Sovereign_Encryption_073.html">Open the tool &rarr;</a>
+      <a class="btn" href="Sovereign_Encryption_074.html">Open the tool &rarr;</a>
       <a class="btn secondary" href="https://timeseed.io/donate" target="_blank" rel="noopener">Support development</a>
     </div>
 
@@ -255,8 +255,19 @@
     <p>Classical key-exchange algorithms (RSA, elliptic-curve) will eventually be broken by sufficiently large quantum computers. Adversaries are already recording encrypted traffic today, hoping to decrypt it later — the so-called "harvest now, decrypt later" attack. Sovereign Encryption uses <strong>ML-KEM-768</strong>, a NIST-standardised post-quantum key exchange (FIPS 203, August 2024), which is designed so that a future quantum computer doesn't retroactively expose today's messages.</p>
     <p>ML-KEM is young, and research on it continues: in November 2026 a quantum algorithm against the family of lattice problems underneath ML-KEM was published. It is far from practical and ML-KEM-768 is not broken, but attacks tend to improve. Version 2.0 therefore adds an optional <strong>contact secret</strong>: 12 or more words that you and your contact exchange once, in person or on a trusted call. When a contact secret is set, every message and file between you is locked with ML-KEM <em>and</em> the secret, so breaking ML-KEM alone is no longer enough. Without a contact secret, a message is as strong as ML-KEM-768.</p>
 
+    <h3>Setting up a contact secret</h3>
+    <ol>
+      <li>Save your contact in the address book and select them.</li>
+      <li>Click <strong>Generate words</strong>. The tool picks 12 random words from a public list of 10,000.</li>
+      <li>Give the words to your contact in person or on a trusted call. Never send them through the messenger you are protecting.</li>
+      <li>You both type the words and click <strong>Set secret</strong>. The tool warns you if a word is not on the list, which usually means a typo.</li>
+      <li>The recipient turns green and shows a 4-digit <strong>match code</strong>. The same code on both sides means you typed the same words.</li>
+    </ol>
+    <p>From then on the tool reports "ML-KEM + contact secret" on every message and file between you. Keep the words somewhere safe, the way you keep your private key: you need them again if you clear your browser data or move to another device.</p>
+    <p><strong>Why 12 words are enough.</strong> 12 random words from a list of 10,000 give 10,000<sup>12</sup> combinations, about 159 bits. Guessing them is out of reach, even for a quantum computer, as long as the words come from the Generate words button. Words you make up yourself are much weaker. The list (<a href="https://github.com/avbpodcast/beyond-10k-wordlist">beyond-10k-wordlist</a>) is public on purpose: the strength comes from the random pick, not from hiding the list.</p>
+
     <h3>No accounts means no metadata</h3>
-    <p>There is no signup. There is no login. The tool doesn't even know your name. The only persistent state on your machine is your <code>.se.key</code> file (which you control) and a local address book stored in your browser. There is no server to leak.</p>
+    <p>There is no signup. There is no login. The tool doesn't even know your name. The only persistent state on your machine is your <code>.se.key</code> file (which you control) and a local address book stored in your browser. Contact secrets are kept in that address book in encrypted form only. There is no server to leak.</p>
 
     <h3>It works offline</h3>
     <p>Once you've saved the HTML file, the tool runs with no network at all. You can verify this yourself in DevTools — the Network tab stays empty while you use it.</p>
@@ -276,7 +287,7 @@
         <tr><td>Key encapsulation</td><td>ML-KEM-768 (FIPS 203)</td></tr>
         <tr><td>Symmetric cipher</td><td>AES-256-GCM, 12-byte IV per message; AEAD over the header</td></tr>
         <tr><td>Key derivation</td><td>HKDF-SHA-256 over the ML-KEM shared secret (followed by the 32-byte contact key when a contact secret is set), salt = SHA-256(header)</td></tr>
-        <tr><td>Optional contact secret</td><td>12+ words &rarr; Argon2id (t=5, m=128 MiB, p=1), salt = SHA-256 over both public keys &rarr; 32-byte contact key. Stored only encrypted (AES-256-GCM under a key derived from your private key)</td></tr>
+        <tr><td>Optional contact secret</td><td>12+ words &rarr; Argon2id (t=5, m=128 MiB, p=1), salt = SHA-256 over both public keys &rarr; 32-byte contact key. Stored only encrypted (AES-256-GCM under a key derived from your private key); the words themselves are never stored. Match code: 4 digits from HKDF-SHA-256 over the contact key, a typo check only</td></tr>
         <tr><td>Optional private-key wrap</td><td>Argon2id (t=5, m=128 MiB, p=1) + AES-256-GCM</td></tr>
         <tr><td>Fingerprint</td><td>First 8 bytes of SHA-256 over the public key, hex, dash-grouped: <code>XXXX-XXXX-XXXX-XXXX</code>. The Identity Passport also shows the first 16 bytes (the long fingerprint); compare that one</td></tr>
       </tbody>
@@ -333,9 +344,9 @@
     <h2>Get the tool</h2>
     <p class="section-sub">Download the file, open it, use it.</p>
     <p>Right-click and save, or open it directly in the browser:</p>
-    <p><a class="btn" href="Sovereign_Encryption_073.html">Open Sovereign Encryption &rarr;</a></p>
+    <p><a class="btn" href="Sovereign_Encryption_074.html">Open Sovereign Encryption &rarr;</a></p>
     <p>Previous version, kept for compatibility and no longer updated: <a href="Sovereign_Encryption_071.html">build 071</a>. Use it only to write to a contact who has not upgraded yet. Version 2.0 opens everything build 071 produced; build 071 cannot open messages from version 2.0.</p>
-    <p>Build 073 replaces <a href="Sovereign_Encryption_072.html">build 072</a>, the first 2.0 build. The two are fully compatible; 073 only improves the contact-secret controls (readable words, a copy button, a clear colour when a secret is set).</p>
+    <p>Earlier 2.0 builds: <a href="Sovereign_Encryption_073.html">build 073</a> and <a href="Sovereign_Encryption_072.html">build 072</a>. All 2.0 builds are fully compatible with each other. Build 074 only improves the contact-secret controls: readable words, a copy button, a clear colour when a secret is set, a typo check, a match code and a short explanation of why 12 words are enough.</p>
     <p>It is a single file. You can email it to yourself, put it on a USB stick, host it on any static web server, or run it from <code>file://</code>. There is nothing else to install.</p>
   </section>
 
@@ -344,7 +355,7 @@
       <span class="donate-label">SUPPORT DEVELOPMENT</span>
       <a href="https://timeseed.io/donate" target="_blank" rel="noopener">timeseed.io/donate &rarr;</a>
     </p>
-    <p>SOVEREIGN ENCRYPTION — MIT-LICENSED, BROWSER-NATIVE, NO SERVERS. THE TOOL IS THE FILE. CURRENT BUILD: 073 (VERSION 2.0).</p>
+    <p>SOVEREIGN ENCRYPTION — MIT-LICENSED, BROWSER-NATIVE, NO SERVERS. THE TOOL IS THE FILE. CURRENT BUILD: 074 (VERSION 2.0).</p>
   </footer>
 
 </div>
