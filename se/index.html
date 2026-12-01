@@ -1,364 +1,76 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sovereign Encryption — what it is, how it works</title>
-<meta name="description" content="A single-file, browser-based, post-quantum encryption tool you can use as a private second layer on top of any messenger.">
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sovereign Encryption</title>
+<meta name="description" content="Sovereign Encryption: post-quantum encryption in a single file that runs on your own device.">
+<meta name="referrer" content="no-referrer">
 <style>
-  :root{
-    --paper:#e6e5e0;
-    --ink:#15161a;
-    --ink-soft:#3f3f46;
-    --ink-faint:#6a6a66;
-    --rule:#cfcec8;
-    --rule-soft:#dcdbd4;
-    --card:#f4f3ee;
-    --card-2:#eceae3;
-    --accent:#6b1f1a;       /* oxblood */
-    --accent-soft:#ead8d4;
-    --moss:#3a5a32;
-    --serif:'Crimson Pro', Georgia, 'Times New Roman', serif;
-    --sans:'IBM Plex Sans', system-ui, -apple-system, Segoe UI, sans-serif;
-    --mono:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  *{ box-sizing:border-box; }
-  html,body{ margin:0; padding:0; background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.6; }
-  a{ color:var(--ink); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px; }
-  a:hover{ color:var(--accent); text-decoration-color:var(--accent); }
-
-  /* ===== Top bar ===== */
-  .bar{
-    border-bottom:1px solid var(--rule);
-    padding:20px 28px;
-    display:flex; align-items:baseline; justify-content:space-between; gap:18px; flex-wrap:wrap;
-    background:var(--paper);
-  }
-  .brand{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
-  .wordmark{ font-family:var(--serif); font-size:24px; font-weight:600; color:var(--ink); letter-spacing:-.01em; }
-  .tag, .build{ font-family:var(--mono); font-size:10px; font-weight:500; text-transform:uppercase; letter-spacing:.13em; padding:3px 8px; border:1px solid var(--rule); color:var(--ink-faint); }
-  .nav{ display:flex; gap:18px; font-family:var(--mono); font-size:11px; letter-spacing:.13em; text-transform:uppercase; }
-  .nav a{ color:var(--ink-soft); text-decoration:none; }
-  .nav a:hover{ color:var(--accent); }
-
-  /* ===== Page wrapper ===== */
-  .page{ max-width:980px; margin:0 auto; padding:48px 28px 80px; }
-  section{ margin-top:64px; }
-  section:first-of-type{ margin-top:36px; }
-
-  /* ===== Hero ===== */
-  .eyebrow{ font-family:var(--mono); font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
-  h1{ font-family:var(--serif); font-size:46px; line-height:1.05; font-weight:600; letter-spacing:-.02em; margin:8px 0 14px; max-width:740px; }
-  .lead{ font-family:var(--sans); font-size:18px; line-height:1.55; color:var(--ink-soft); margin:0 0 26px; max-width:680px; }
-  .hero-cta{ display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; }
-  .btn{ font-family:var(--mono); font-size:12px; letter-spacing:.13em; text-transform:uppercase; padding:11px 18px; border:1px solid var(--ink); background:var(--ink); color:var(--paper); cursor:pointer; text-decoration:none; }
-  .btn:hover{ background:#000; color:var(--paper); text-decoration:none; }
-  .btn.secondary{ background:transparent; color:var(--ink); }
-  .btn.secondary:hover{ background:var(--card-2); color:var(--ink); }
-
-  /* ===== Infographic ===== */
-  .figure{
-    margin:36px 0 0;
-    border:1px solid var(--rule);
-    background:var(--card);
-    padding:18px;
-  }
-  .figure img{ display:block; width:100%; height:auto; }
-  .figure .caption{ font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--ink-faint); margin-top:10px; text-align:right; }
-  .figure-missing{
-    padding:60px 24px;
-    border:1px dashed var(--rule);
-    text-align:center;
-    color:var(--ink-faint);
-    font-family:var(--mono);
-    font-size:12px;
-    line-height:1.6;
-  }
-
-  /* ===== Section headings ===== */
-  h2{ font-family:var(--serif); font-size:30px; font-weight:600; letter-spacing:-.015em; margin:0 0 6px; color:var(--ink); }
-  .section-sub{ font-family:var(--sans); font-size:13.5px; color:var(--ink-faint); margin:0 0 22px; }
-  h3{ font-family:var(--serif); font-size:20px; font-weight:600; margin:0 0 6px; color:var(--ink); }
-  p{ margin:0 0 14px; }
-  ul{ margin:0 0 14px; padding-left:22px; }
-  li{ margin-bottom:6px; }
-
-  /* ===== Three-step / why grid ===== */
-  .grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:18px; }
-  .card{
-    border:1px solid var(--rule);
-    background:var(--card);
-    padding:18px 18px 20px;
-  }
-  .card-tag{ font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); display:block; margin-bottom:8px; }
-  @media (max-width:760px){ .grid-3{ grid-template-columns:1fr; } }
-
-  /* ===== Technical table ===== */
-  table{
-    width:100%; border-collapse:collapse; margin:14px 0 20px;
-    font-family:var(--mono); font-size:13px;
-  }
-  th, td{ text-align:left; padding:10px 12px; border-bottom:1px solid var(--rule); vertical-align:top; }
-  th{ background:var(--card); font-weight:600; letter-spacing:.04em; text-transform:uppercase; font-size:11px; color:var(--ink-soft); }
-
-  pre{
-    background:var(--card-2);
-    border:1px solid var(--rule);
-    padding:14px 16px;
-    font-family:var(--mono);
-    font-size:12.5px;
-    line-height:1.55;
-    overflow-x:auto;
-    margin:10px 0 18px;
-  }
-  code{ font-family:var(--mono); font-size:.92em; background:var(--card-2); padding:1px 5px; border:1px solid var(--rule-soft); }
-
-  /* ===== Pull quote ===== */
-  blockquote{
-    border-left:3px solid var(--accent);
-    padding:6px 18px;
-    margin:18px 0;
-    font-family:var(--serif);
-    font-size:18px;
-    color:var(--ink-soft);
-    font-style:italic;
-  }
-
-  /* ===== Callout / limits box ===== */
-  .callout{
-    border:1px solid var(--rule);
-    background:var(--card);
-    padding:14px 18px;
-    margin:10px 0 18px;
-  }
-  .callout strong{ color:var(--ink); }
-
-  /* ===== Footer ===== */
-  footer{
-    margin-top:80px;
-    padding-top:24px;
-    border-top:1px solid var(--rule);
-    color:var(--ink-faint);
-    font-family:var(--mono);
-    font-size:11.5px;
-    letter-spacing:.06em;
-    line-height:1.6;
-  }
-  .donate{
-    margin:0 0 14px;
-    padding:12px 14px;
-    border:1px solid var(--rule);
-    background:var(--card);
-    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
-    font-family:var(--mono); font-size:12px;
-  }
-  .donate-label{ font-weight:600; text-transform:uppercase; letter-spacing:.13em; font-size:11px; color:var(--ink); }
-  .donate a{ color:var(--ink); font-weight:500; }
-  .donate a:hover{ color:var(--accent); }
-
-  @media (max-width:640px){
-    h1{ font-size:34px; }
-    h2{ font-size:24px; }
-    .lead{ font-size:16px; }
-  }
-</style>
-</head>
+:root{color-scheme:light;--paper:#ffffff;--ink:#0d0f12;--ink-soft:#3b4048;--mark:#e29418;
+--body:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;justify-content:center;
+padding:clamp(40px,9vh,120px) 24px;background:var(--paper);color:var(--ink);
+font-family:var(--body);font-size:clamp(18px,1.05rem + .3vw,22px);line-height:1.5;
+-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.leaf{align-items:center}
+main{width:100%;max-width:31em;display:flex;flex-direction:column;align-items:center;gap:1.9em;text-align:center}
+p{margin:0}
+.caps{font-size:.74em;letter-spacing:.34em;text-transform:uppercase;padding-left:.34em}
+.caps a{text-decoration:none}
+.caps a:hover{text-decoration:underline}
+.rule{display:block;width:min(100%,15em);height:.5em;fill:var(--ink)}
+.fleuron{display:block;width:4.2em;height:.7em;fill:var(--ink)}
+.fleuron .mark{fill:var(--mark)}
+.account{max-width:24em;text-align:justify;hyphens:auto;-webkit-hyphens:auto;text-wrap:pretty}
+.account::first-letter{float:left;font-size:4.15em;line-height:.76;padding:.08em .09em 0 0}
+.aside{font-style:italic;font-size:1.12em;max-width:19em;text-wrap:balance}
+.verdict{display:flex;flex-direction:column;align-items:center;gap:.25em}
+h1{margin:0;font-style:italic;font-weight:400;font-size:clamp(3.2rem,15vw,6.4rem);line-height:1;letter-spacing:-.01em}
+h1.long{font-size:clamp(2.3rem,9.5vw,3.9rem);line-height:1.05}
+.note{max-width:24em;text-wrap:balance}
+.text{width:100%;text-align:left;font-size:.9em;display:flex;flex-direction:column;gap:1.5em}
+.text h2{margin:0 0 .5em;font-weight:400;font-size:.8em;letter-spacing:.3em;text-transform:uppercase}
+.text p+p{margin-top:.7em}
+.text ul,.text ol{margin:0;padding-left:1.2em}
+.text li+li{margin-top:.35em}
+dl{margin:0}
+dt{font-style:italic}
+dd{margin:0 0 .8em;color:var(--ink-soft)}
+dd:last-child{margin-bottom:0}
+a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:var(--ink-soft)}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+::selection{background:var(--mark);color:var(--ink)}
+.fill{background:#ffe45c;padding:0 .25em;font-style:normal;letter-spacing:0;text-transform:none}
+@media print{body{min-height:0;padding:0}}
+</style></head>
 <body>
+<main>
 
-<div class="bar">
-  <div class="brand">
-    <span class="wordmark">Sovereign Encryption</span>
-    <span class="tag">POST-QUANTUM</span>
-    <span class="tag">BROWSER-NATIVE</span>
-  </div>
-  <nav class="nav">
-    <a href="#what">What</a>
-    <a href="#how">How</a>
-    <a href="#why">Why</a>
-    <a href="#tech">Tech</a>
-    <a href="#get">Get it</a>
-  </nav>
+<p class="caps">timeseed.io / se</p>
+<svg class="rule" viewBox="0 0 300 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q150 0 300 4 Q150 8 0 4Z"/></svg>
+<p class="account">Sovereign Encryption is an envelope for a message. You encrypt on your own device, paste the result into any messenger or e-mail, and only the person it was written for can open it.</p>
+<p class="aside">It does not run from this website.</p>
+<svg class="fleuron" viewBox="0 0 84 14" aria-hidden="true"><path d="M7 1 L13 7 L7 13 L1 7Z M77 1 L83 7 L77 13 L71 7Z"/><path class="mark" d="M42 0 L49 7 L42 14 L35 7Z"/></svg>
+<div class="verdict"><p class="caps">One file, offline</p><h1 class="long">Sovereign Encryption</h1></div>
+<p class="note">Download the file, check it against its published checksum, open it. <a href="https://github.com/avbpodcast/timeseed.io/releases/latest" rel="noopener">Download the latest release.</a> Backup copy, all tools in one file: <a href="https://avbforge.com/timeseed/timeseed-tools.zip" rel="noopener">timeseed-tools.zip</a>.</p>
+<div class="text">
+<section><h2>How it works</h2><ol>
+<li>Each person creates a key pair and gives the other their public key.</li>
+<li>You encrypt a message or file with the other person's public key and send the result through any channel.</li>
+<li>They open it with their private key, in their own copy of the tool.</li></ol></section>
+<section><h2>What protects a message</h2><ul>
+<li>ML-KEM-768 (FIPS 203) with AES-256-GCM.</li>
+<li>Optionally a contact secret: 12 or more words that two contacts exchange once, in person. A message then needs both ML-KEM and the secret.</li>
+<li>The tool does not prove who sent a message. Compare key fingerprints with your contact.</li></ul></section>
+<section><h2>For technical users</h2><p>Each message is encapsulated with ML-KEM-768 (FIPS 203); the shared secret, optionally combined with an Argon2id-derived contact key, passes through HKDF-SHA-256 (salt: SHA-256 of the header) to an AES-256-GCM key, with the header authenticated. Private keys are stored under Argon2id (t=5, m=128 MiB, p=1) and AES-256-GCM.</p></section>
+<section><h2>Good to know</h2><ul>
+<li>Version 2.0 opens everything earlier versions produced. Earlier versions cannot open version 2.0 messages.</li>
+<li>The source, the file formats and the checksums are in the code repository.</li>
+<li>Free software, without warranty. See the <a href="../terms.html">terms</a>.</li></ul></section>
 </div>
 
-<div class="page">
-
-  <!-- ===== Hero ===== -->
-  <section>
-    <span class="eyebrow">YOUR PRIVATE LAYER, INSIDE ANY MESSENGER</span>
-    <h1>Encrypt anything locally. Send it through any chat. Nobody in the middle can read it.</h1>
-    <p class="lead">Sovereign Encryption is a single HTML file. That's it, no installs, no apps, no .exe. Open it, generate a keypair, share your public key to a correspondent and encrypt messages and files locally. The ciphertext travels over anything like: WhatsApp, Signal, Nostr, email, paper — whichever channel you already use. No google account, no central servers, no tracking, no corporations.</p>
-    <div class="hero-cta">
-      <a class="btn" href="Sovereign_Encryption_075.html">Open the tool &rarr;</a>
-      <a class="btn secondary" href="https://timeseed.io/donate" target="_blank" rel="noopener">Support development</a>
-    </div>
-
-    <figure class="figure">
-      <img src="Sovereign_Encryption_infographic.webp" alt="Sovereign Encryption infographic: encrypt in browser, no servers, post-quantum security, bypass surveillance" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-      <div class="figure-missing" style="display:none;">
-        Save the infographic as <code>Sovereign_Encryption_infographic.webp</code> in this folder<br>and reload — it'll appear here.
-      </div>
-      <div class="caption">SOURCE — INFOGRAPHIC : WHAT, HOW, WHY</div>
-    </figure>
-  </section>
-
-  <!-- ===== What it is ===== -->
-  <section id="what">
-    <h2>What it is</h2>
-    <p class="section-sub">A short description in plain language.</p>
-
-    <p>Imagine your messenger — WhatsApp, Telegram, Signal, email, whatever — as the post office. The post office promises to keep your letters private. But the post office is also a company, in a country, with rules and laws and engineers who can be pressured. If something goes wrong with the post office, your letters go with it.</p>
-
-    <p>Sovereign Encryption is an envelope you put your letter into <em>before</em> handing it to the post office. The post office sees a sealed envelope — it can deliver it, but it cannot open it. Only the person you wrote it for can.</p>
-
-    <p>The envelope sealer is a single HTML file you open in your browser. It runs entirely on your computer. There is no website, no account to sign up for, no server that sees your messages. You can save the file, copy it to a USB stick, run it on a laptop with the Wi-Fi turned off.</p>
-
-    <blockquote>
-      The messenger does the delivery. Sovereign Encryption does the privacy.
-    </blockquote>
-  </section>
-
-  <!-- ===== How it works ===== -->
-  <section id="how">
-    <h2>How it works</h2>
-    <p class="section-sub">Three steps. Same as the infographic above, in English.</p>
-
-    <div class="grid-3">
-      <div class="card">
-        <span class="card-tag">STEP 1 &middot; ENCRYPT</span>
-        <h3>In your browser</h3>
-        <p>You type a message or pick a file. Your browser encrypts it using your recipient's public key — something you collect once, like an email address. The result is a chunk of ciphertext that only their private key can unlock.</p>
-      </div>
-      <div class="card">
-        <span class="card-tag">STEP 2 &middot; SEND</span>
-        <h3>Through any messenger</h3>
-        <p>Paste the ciphertext into a normal chat or download the <code>.locked</code> file and attach it. The messenger sees only random-looking characters. It can't read the content, and neither can anyone watching the network.</p>
-      </div>
-      <div class="card">
-        <span class="card-tag">STEP 3 &middot; DECRYPT</span>
-        <h3>Recipient opens the page</h3>
-        <p>They open their own copy of Sovereign Encryption — the same standalone HTML page does both encryption and decryption. They paste the ciphertext you sent them and click <em>Decrypt</em>. The message appears. They can reply the same way.</p>
-      </div>
-    </div>
-
-    <p>The whole exchange involves no third party once you've swapped public keys. There is nothing for an outsider to subpoena, no server to break into, no account to compromise.</p>
-  </section>
-
-  <!-- ===== Why ===== -->
-  <section id="why">
-    <h2>Why this matters</h2>
-    <p class="section-sub">A few reasons people use it.</p>
-
-    <h3>Your messenger can change its mind</h3>
-    <p>Every major messenger has, at some point, changed its privacy stance, added scanning, or had a breach. End-to-end encryption inside a closed app is only as durable as the app's commitment. Putting the encryption <em>outside</em> the app means you keep control even when the app doesn't.</p>
-
-    <h3>Quantum computers, eventually</h3>
-    <p>Classical key-exchange algorithms (RSA, elliptic-curve) will eventually be broken by sufficiently large quantum computers. Adversaries are already recording encrypted traffic today, hoping to decrypt it later — the so-called "harvest now, decrypt later" attack. Sovereign Encryption uses <strong>ML-KEM-768</strong>, a NIST-standardised post-quantum key exchange (FIPS 203, August 2024), which is designed so that a future quantum computer doesn't retroactively expose today's messages.</p>
-    <p>ML-KEM is young, and research on it continues: in November 2026 a quantum algorithm against the family of lattice problems underneath ML-KEM was published. It is far from practical and ML-KEM-768 is not broken, but attacks tend to improve. Version 2.0 therefore adds an optional <strong>contact secret</strong>: 12 or more words that you and your contact exchange once, in person or on a trusted call. When a contact secret is set, every message and file between you is locked with ML-KEM <em>and</em> the secret, so breaking ML-KEM alone is no longer enough. Without a contact secret, a message is as strong as ML-KEM-768.</p>
-
-    <h3>Setting up a contact secret</h3>
-    <ol>
-      <li>Save your contact in the address book and select them.</li>
-      <li>Click <strong>Generate words</strong>. The tool picks 12 random words from a public list of 10,000.</li>
-      <li>Give the words to your contact in person or on a trusted call. Never send them through the messenger you are protecting.</li>
-      <li>You both type the words and click <strong>Set secret</strong>. The tool warns you if a word is not on the list, which usually means a typo.</li>
-      <li>The recipient turns green and shows a 4-digit <strong>match code</strong>. The same code on both sides means you typed the same words.</li>
-    </ol>
-    <p>From then on the tool reports "ML-KEM + contact secret" on every message and file between you. Keep the words somewhere safe, the way you keep your private key: you need them again if you clear your browser data or move to another device.</p>
-    <p><strong>Why 12 words are enough.</strong> 12 random words from a list of 10,000 give 10,000<sup>12</sup> combinations, about 159 bits. Guessing them is out of reach, even for a quantum computer, as long as the words come from the Generate words button. Words you make up yourself are much weaker. The list (<a href="https://github.com/avbpodcast/beyond-10k-wordlist">beyond-10k-wordlist</a>) is public on purpose: the strength comes from the random pick, not from hiding the list.</p>
-
-    <h3>No accounts means no metadata</h3>
-    <p>There is no signup. There is no login. The tool doesn't even know your name. The only persistent state on your machine is your <code>.se.key</code> file (which you control) and a local address book stored in your browser. Contact secrets are kept in that address book in encrypted form only. There is no server to leak.</p>
-
-    <h3>It works offline</h3>
-    <p>Once you've saved the HTML file, the tool runs with no network at all. You can verify this yourself in DevTools — the Network tab stays empty while you use it.</p>
-  </section>
-
-  <!-- ===== For technical users ===== -->
-  <section id="tech">
-    <h2>For technical users</h2>
-    <p class="section-sub">The minimum you need to know before trusting the construction.</p>
-
-    <h3>Primitives</h3>
-    <table>
-      <thead>
-        <tr><th>Role</th><th>Algorithm</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>Key encapsulation</td><td>ML-KEM-768 (FIPS 203)</td></tr>
-        <tr><td>Symmetric cipher</td><td>AES-256-GCM, 12-byte IV per message; AEAD over the header</td></tr>
-        <tr><td>Key derivation</td><td>HKDF-SHA-256 over the ML-KEM shared secret (followed by the 32-byte contact key when a contact secret is set), salt = SHA-256(header)</td></tr>
-        <tr><td>Optional contact secret</td><td>12+ words &rarr; Argon2id (t=5, m=128 MiB, p=1), salt = SHA-256 over both public keys &rarr; 32-byte contact key. Stored only encrypted (AES-256-GCM under a key derived from your private key); the words themselves are never stored. Match code: 4 digits from HKDF-SHA-256 over the contact key, a typo check only</td></tr>
-        <tr><td>Optional private-key wrap</td><td>Argon2id (t=5, m=128 MiB, p=1) + AES-256-GCM</td></tr>
-        <tr><td>Fingerprint</td><td>First 8 bytes of SHA-256 over the public key, hex, dash-grouped: <code>XXXX-XXXX-XXXX-XXXX</code>. The Identity Passport also shows the first 16 bytes (the long fingerprint); compare that one</td></tr>
-      </tbody>
-    </table>
-
-    <h3>Text wire format (v9)</h3>
-    <pre>"TS4" (3 B) + 0x09 (version) + 0x01 (kemId = ML-KEM-768)
-  + IV (12 B)
-  + ctKemLen (u16 BE) + ctKem (1088 B)
-  + AES-256-GCM ciphertext</pre>
-    <p>The whole thing is hex-encoded for paste-into-chat use. The 1107-byte header is bound as AEAD additional-data, and the HKDF salt is <code>SHA-256(header)</code>, so any tamper with the header both fails the AEAD tag and derives a different message key. The header does not say whether a contact secret was used; the receiver tries its stored contact keys and then ML-KEM alone, and the tool tells you which one opened the message. Messages from earlier builds (v6, v7) still decrypt. Builds before 072 cannot open v9 messages.</p>
-
-    <h3>File wire format (TS4F v9 — streaming, binary)</h3>
-    <pre>"TS4F" + 0x09 + 0x01 (kemId)
-  + ctKemLen (u16 BE) + ctKem (1088 B)
-  + baseNonce (8 B) + chunkSize (u32 BE = 1 MiB)
-  + totalSize (u64 BE) + numChunks (u32 BE)
-  + flags (1 B) + fname / mime
-  + encrypted meta block (16 B, or 1200 B with the sender's public key)
-  + AES-256-GCM ciphertext chunks</pre>
-    <p>Each chunk uses nonce = <code>baseNonce ‖ u32be(i)</code> and AAD = <code>SHA-256(header) ‖ u32be(i) ‖ lastFlag</code>. The <code>lastFlag</code> bit makes truncation detectable. Working memory is one chunk (~1 MB) regardless of file size — input is read via <code>file.slice()</code>, output goes straight to disk via <code>showSaveFilePicker</code> when the browser supports it.</p>
-    <p>New in v9: the sender's public key (the "reply-to" key) is no longer written in clear into the file header. It travels inside the encrypted meta block. The file name and type are still readable in the header.</p>
-    <p>Older file formats (binary TS4F v8, armored-text TS4F v6 / v7) and the legacy <code>.timeseed.*</code> filenames still decode, so anything you encrypted with previous builds will still open.</p>
-
-    <h3>File extensions used on disk</h3>
-    <p><code>.se.pub</code> for your public key, <code>.se.key</code> for your private key (optionally wrapped with Argon2id + AES-256-GCM), <code>.locked</code> for an encrypted file. Legacy <code>.timeseed.pub</code> and <code>.timeseed.key</code> still load.</p>
-
-    <h3>File-size limits — and what your recipient needs</h3>
-    <p>Files encrypt in 1 MB chunks, so the encoder's memory ceiling is small. In practice:</p>
-    <ul>
-      <li><strong>Up to ~200 MB</strong> — almost any device, including phones.</li>
-      <li><strong>~200 MB to ~5 GB</strong> — modern desktop browsers, especially Chrome or Edge where Save File Picker streams the output straight to disk.</li>
-      <li><strong>Above ~5 GB</strong> — best effort. Often works on flagship laptops, will likely fail on memory-constrained devices.</li>
-    </ul>
-    <div class="callout">
-      <p><strong>The recipient needs similar capability.</strong> A 4 GB <code>.locked</code> file produced on a fast laptop will fail to decrypt on a low-memory phone. The decoder is symmetric with the encoder: if your hardware/browser can encrypt a file of size X, it can also decrypt one of that size — and if your recipient's hardware can't, they won't be able to open it.</p>
-      <p>The tool warns before processing files in the 200 MB – 5 GB range, and warns more strongly above 5 GB. The same tier applies on decrypt.</p>
-    </div>
-
-    <h3>Threat model — be honest about it</h3>
-    <p>Sovereign Encryption gives you <strong>confidentiality</strong>: nobody but the holder of the matching private key can read the plaintext. It does <em>not</em> by itself give you <strong>authenticity</strong>. If an attacker can hand you their public key while claiming to be your friend, you'll encrypt to the attacker.</p>
-    <p>The fix is to compare fingerprints out-of-band — in person, on a voice call where you recognise each other, or via a channel you already trust. The Identity Passport view in the tool exists to make this comparison easy and visual.</p>
-    <p>That same moment is the right one to exchange a <strong>contact secret</strong>. Never send the words through the messenger you are protecting: whoever records your messages would record the secret too. A contact secret also means that only someone who knows it can produce a message the tool reports as "ML-KEM + contact secret". Messages already sent with earlier builds stay as they are; they cannot be upgraded afterwards.</p>
-
-    <h3>Browser primitives used</h3>
-    <p><code>crypto.subtle</code> (Web Crypto), <code>crypto.getRandomValues</code>, WebAssembly (for Argon2id), <code>localStorage</code> (for the address book and the self-test cache), and <code>showSaveFilePicker</code> where available (streaming file output on Chromium-based browsers). The startup self-test verifies the core primitives (RNG, ML-KEM, AES-GCM) before the page lets you do anything; a fuller verification panel covers SHA-3, HKDF, Argon2, and the Amulet wordlist on demand.</p>
-
-    <h3>Source code</h3>
-    <p>The entire application is the HTML file. There is no build step. Open it in a text editor and read the source: helpers, parser, UI wiring, crypto routines. The ML-KEM library and Argon2 WASM are inlined; their respective sources are pointed to in the file comments.</p>
-  </section>
-
-  <!-- ===== Get the tool ===== -->
-  <section id="get">
-    <h2>Get the tool</h2>
-    <p class="section-sub">Download the file, open it, use it.</p>
-    <p>Right-click and save, or open it directly in the browser:</p>
-    <p><a class="btn" href="Sovereign_Encryption_075.html">Open Sovereign Encryption &rarr;</a></p>
-    <p>Previous version, kept for compatibility and no longer updated: <a href="Sovereign_Encryption_071.html">build 071</a>. Use it only to write to a contact who has not upgraded yet. Version 2.0 opens everything build 071 produced; build 071 cannot open messages from version 2.0.</p>
-    <p>Earlier 2.0 builds: <a href="Sovereign_Encryption_074.html">build 074</a>, <a href="Sovereign_Encryption_073.html">build 073</a> and <a href="Sovereign_Encryption_072.html">build 072</a>. All 2.0 builds are fully compatible with each other. The later builds only improve the contact-secret controls: readable words, a copy button, a clear colour when a secret is set, a typo check, a match code and a short explanation of why 12 words are enough. Builds 072 to 074 show "BUILD 071" in their header by mistake; the browser tab title shows their real number. Build 075 corrects the label.</p>
-    <p>It is a single file. You can email it to yourself, put it on a USB stick, host it on any static web server, or run it from <code>file://</code>. There is nothing else to install.</p>
-  </section>
-
-  <footer>
-    <p class="donate">
-      <span class="donate-label">SUPPORT DEVELOPMENT</span>
-      <a href="https://timeseed.io/donate" target="_blank" rel="noopener">timeseed.io/donate &rarr;</a>
-    </p>
-    <p>SOVEREIGN ENCRYPTION — MIT-LICENSED, BROWSER-NATIVE, NO SERVERS. THE TOOL IS THE FILE. CURRENT BUILD: 075 (VERSION 2.0).</p>
-  </footer>
-
-</div>
-
-</body>
-</html>
+<p class="caps"><a href="../">TimeSeed</a> &middot; <a href="../se/">Sovereign Encryption</a> &middot; <a href="../terms.html">Terms</a> &middot; <a href="../privacy.html">Privacy</a> &middot; <a href="https://allesvoorbitcoin.be/donate" rel="noopener">Donate</a></p>
+</main>
+</body></html>

@@ -4,13 +4,13 @@ A single-file, browser-based, post-quantum encryption tool. Use it as a private 
 
 No accounts. No servers. No tracking. Your private key never leaves the device.
 
-[Support development → timeseed.io/donate](https://timeseed.io/donate)
+[Support development → allesvoorbitcoin.be/donate](https://allesvoorbitcoin.be/donate)
 
 ---
 
 ## What it is
 
-`Sovereign_Encryption_075.html` is a self-contained web page. Open it in a modern browser and you get:
+`Sovereign_Encryption_076.html` is a self-contained web page. Open it in a modern browser and you get:
 
 - A **post-quantum keypair generator** (ML-KEM-768, FIPS 203).
 - A **text encryptor** that produces a hex blob you can paste into any chat.
@@ -31,7 +31,7 @@ The cryptography is **post-quantum** by design: it uses ML-KEM-768, which is bui
 
 ## Quick start
 
-1. **Open the file.** Double-click `Sovereign_Encryption_075.html` or open it from any folder. You can also host it on any static web server — it has no backend.
+1. **Open the file.** Double-click `Sovereign_Encryption_076.html` or open it from any folder. It is software you run yourself, not an online service: opened from a website (anything other than a local file or `localhost`) it shows a download notice and does not run.
 2. **Step 1 — Create your identity.** Click *Generate new identity*. A keypair appears. Download the `.se.key` (private) file and keep it somewhere safe — there is no recovery. Share your public key with anyone who wants to send you messages.
 3. **Step 2 — Send.** Paste your recipient's public key (or upload their `.se.pub` file). Type a message or pick a file. Click *Encrypt*. Copy the blob or take the `.locked` file and send it through any channel.
 4. **Step 3 — Read.** Paste a blob you received (or upload a `.locked` file). Click *Decrypt*.
@@ -64,11 +64,17 @@ The **match code** is 4 digits derived from the contact key with HKDF-SHA-256. I
 
 | Build | Status | Writes | Reads |
 | ----- | ------ | ------ | ----- |
-| **075** (version 2.0) | current | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
-| 074, 073, 072 (version 2.0) | superseded by 075, fully compatible with it | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
+| **076** (version 2.0) | current, runs only as a downloaded file | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
+| 075, 074, 073, 072 (version 2.0) | superseded by 076, fully compatible with it | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
 | 071 | kept for compatibility, no longer updated | text v7, file v8 | text v6, v7; files v6, v7, v8 |
 
 Version 2.0 (builds 072 to 075) opens everything earlier builds produced. Build 071 cannot open messages written by version 2.0. Builds 073 to 075 differ from 072 only in the contact-secret controls: readable words, a copy button, a clear colour when a secret is set, a typo check, a match code and a short "Why 12 words?" explanation. Builds 072 to 074 show "BUILD 071" in their header by mistake (the browser tab title shows the real number); build 075 corrects the label. Use build 071 only to write to a contact who has not upgraded yet. Identities (`.se.key`, `.se.pub`) are the same in both.
+
+## Terms, privacy, third-party licences
+
+- [Terms of use](https://timeseed.io/terms.html): free software you run yourself, provided without warranty.
+- [Privacy notice](https://timeseed.io/privacy.html): the tool sends nothing anywhere; the website has no cookies, analytics or tracking.
+- [Third-party notices](THIRD-PARTY-NOTICES.md): the licences of the bundled libraries.
 
 ## Verify the download
 
@@ -134,10 +140,10 @@ When sending a pull request, please describe the behavioural change in plain lan
 
 ## License
 
-MIT, with a non-binding request that any redistribution or derivative give visible credit to *Sovereign Encryption — manuelvde*. See [licence.md](licence.md) for the exact terms.
+MIT, with a non-binding request that any redistribution or derivative give visible credit to *Sovereign Encryption — Kim De Vos*. See [licence.md](licence.md) for the exact terms.
 
 ## Support development
 
 If this tool helps you, please consider supporting development:
 
-**[timeseed.io/donate](https://timeseed.io/donate)**
+**[allesvoorbitcoin.be/donate](https://allesvoorbitcoin.be/donate)**
