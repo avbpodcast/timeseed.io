@@ -188,7 +188,7 @@
     <h1>Encrypt anything locally. Send it through any chat. Nobody in the middle can read it.</h1>
     <p class="lead">Sovereign Encryption is a single HTML file. That's it, no installs, no apps, no .exe. Open it, generate a keypair, share your public key to a correspondent and encrypt messages and files locally. The ciphertext travels over anything like: WhatsApp, Signal, Nostr, email, paper — whichever channel you already use. No google account, no central servers, no tracking, no corporations.</p>
     <div class="hero-cta">
-      <a class="btn" href="Sovereign_Encryption_071.html">Open the tool &rarr;</a>
+      <a class="btn" href="Sovereign_Encryption_072.html">Open the tool &rarr;</a>
       <a class="btn secondary" href="https://timeseed.io/donate" target="_blank" rel="noopener">Support development</a>
     </div>
 
@@ -252,7 +252,8 @@
     <p>Every major messenger has, at some point, changed its privacy stance, added scanning, or had a breach. End-to-end encryption inside a closed app is only as durable as the app's commitment. Putting the encryption <em>outside</em> the app means you keep control even when the app doesn't.</p>
 
     <h3>Quantum computers, eventually</h3>
-    <p>Classical key-exchange algorithms (RSA, elliptic-curve) will eventually be broken by sufficiently large quantum computers. Adversaries are already recording encrypted traffic today, hoping to decrypt it later — the so-called "harvest now, decrypt later" attack. Sovereign Encryption uses <strong>ML-KEM-768</strong>, a NIST-standardised post-quantum key exchange (FIPS 203, August 2024), so a future quantum computer doesn't retroactively expose today's messages.</p>
+    <p>Classical key-exchange algorithms (RSA, elliptic-curve) will eventually be broken by sufficiently large quantum computers. Adversaries are already recording encrypted traffic today, hoping to decrypt it later — the so-called "harvest now, decrypt later" attack. Sovereign Encryption uses <strong>ML-KEM-768</strong>, a NIST-standardised post-quantum key exchange (FIPS 203, August 2024), which is designed so that a future quantum computer doesn't retroactively expose today's messages.</p>
+    <p>ML-KEM is young, and research on it continues: in November 2026 a quantum algorithm against the family of lattice problems underneath ML-KEM was published. It is far from practical and ML-KEM-768 is not broken, but attacks tend to improve. Version 2.0 therefore adds an optional <strong>contact secret</strong>: 12 or more words that you and your contact exchange once, in person or on a trusted call. When a contact secret is set, every message and file between you is locked with ML-KEM <em>and</em> the secret, so breaking ML-KEM alone is no longer enough. Without a contact secret, a message is as strong as ML-KEM-768.</p>
 
     <h3>No accounts means no metadata</h3>
     <p>There is no signup. There is no login. The tool doesn't even know your name. The only persistent state on your machine is your <code>.se.key</code> file (which you control) and a local address book stored in your browser. There is no server to leak.</p>
@@ -274,28 +275,31 @@
       <tbody>
         <tr><td>Key encapsulation</td><td>ML-KEM-768 (FIPS 203)</td></tr>
         <tr><td>Symmetric cipher</td><td>AES-256-GCM, 12-byte IV per message; AEAD over the header</td></tr>
-        <tr><td>Key derivation</td><td>HKDF-SHA-256 over the ML-KEM shared secret, salt = SHA-256(header)</td></tr>
+        <tr><td>Key derivation</td><td>HKDF-SHA-256 over the ML-KEM shared secret (followed by the 32-byte contact key when a contact secret is set), salt = SHA-256(header)</td></tr>
+        <tr><td>Optional contact secret</td><td>12+ words &rarr; Argon2id (t=5, m=128 MiB, p=1), salt = SHA-256 over both public keys &rarr; 32-byte contact key. Stored only encrypted (AES-256-GCM under a key derived from your private key)</td></tr>
         <tr><td>Optional private-key wrap</td><td>Argon2id (t=5, m=128 MiB, p=1) + AES-256-GCM</td></tr>
-        <tr><td>Fingerprint</td><td>First 8 bytes of SHA-256 over the public key, hex, dash-grouped: <code>XXXX-XXXX-XXXX-XXXX</code></td></tr>
+        <tr><td>Fingerprint</td><td>First 8 bytes of SHA-256 over the public key, hex, dash-grouped: <code>XXXX-XXXX-XXXX-XXXX</code>. The Identity Passport also shows the first 16 bytes (the long fingerprint); compare that one</td></tr>
       </tbody>
     </table>
 
-    <h3>Text wire format (v7)</h3>
-    <pre>"TS4" (3 B) + 0x07 (version) + 0x01 (kemId = ML-KEM-768)
+    <h3>Text wire format (v9)</h3>
+    <pre>"TS4" (3 B) + 0x09 (version) + 0x01 (kemId = ML-KEM-768)
   + IV (12 B)
   + ctKemLen (u16 BE) + ctKem (1088 B)
   + AES-256-GCM ciphertext</pre>
-    <p>The whole thing is hex-encoded for paste-into-chat use. The 1106-byte header is bound as AEAD additional-data, and the HKDF salt is <code>SHA-256(header)</code>, so any tamper with the header both fails the AEAD tag and derives a different message key. Legacy v6 blobs (empty HKDF salt) still decrypt.</p>
+    <p>The whole thing is hex-encoded for paste-into-chat use. The 1107-byte header is bound as AEAD additional-data, and the HKDF salt is <code>SHA-256(header)</code>, so any tamper with the header both fails the AEAD tag and derives a different message key. The header does not say whether a contact secret was used; the receiver tries its stored contact keys and then ML-KEM alone, and the tool tells you which one opened the message. Messages from earlier builds (v6, v7) still decrypt. Builds before 072 cannot open v9 messages.</p>
 
-    <h3>File wire format (TS4F v8 — streaming, binary)</h3>
-    <pre>"TS4F" + 0x08 + 0x01 (kemId)
+    <h3>File wire format (TS4F v9 — streaming, binary)</h3>
+    <pre>"TS4F" + 0x09 + 0x01 (kemId)
   + ctKemLen (u16 BE) + ctKem (1088 B)
   + baseNonce (8 B) + chunkSize (u32 BE = 1 MiB)
   + totalSize (u64 BE) + numChunks (u32 BE)
-  + flags (1 B) + fname / mime / [senderPK]
+  + flags (1 B) + fname / mime
+  + encrypted meta block (16 B, or 1200 B with the sender's public key)
   + AES-256-GCM ciphertext chunks</pre>
     <p>Each chunk uses nonce = <code>baseNonce ‖ u32be(i)</code> and AAD = <code>SHA-256(header) ‖ u32be(i) ‖ lastFlag</code>. The <code>lastFlag</code> bit makes truncation detectable. Working memory is one chunk (~1 MB) regardless of file size — input is read via <code>file.slice()</code>, output goes straight to disk via <code>showSaveFilePicker</code> when the browser supports it.</p>
-    <p>Older armored-text file formats (TS4F v6 / v7) and the legacy <code>.timeseed.*</code> filenames still decode, so anything you encrypted with previous builds will still open.</p>
+    <p>New in v9: the sender's public key (the "reply-to" key) is no longer written in clear into the file header. It travels inside the encrypted meta block. The file name and type are still readable in the header.</p>
+    <p>Older file formats (binary TS4F v8, armored-text TS4F v6 / v7) and the legacy <code>.timeseed.*</code> filenames still decode, so anything you encrypted with previous builds will still open.</p>
 
     <h3>File extensions used on disk</h3>
     <p><code>.se.pub</code> for your public key, <code>.se.key</code> for your private key (optionally wrapped with Argon2id + AES-256-GCM), <code>.locked</code> for an encrypted file. Legacy <code>.timeseed.pub</code> and <code>.timeseed.key</code> still load.</p>
@@ -315,6 +319,7 @@
     <h3>Threat model — be honest about it</h3>
     <p>Sovereign Encryption gives you <strong>confidentiality</strong>: nobody but the holder of the matching private key can read the plaintext. It does <em>not</em> by itself give you <strong>authenticity</strong>. If an attacker can hand you their public key while claiming to be your friend, you'll encrypt to the attacker.</p>
     <p>The fix is to compare fingerprints out-of-band — in person, on a voice call where you recognise each other, or via a channel you already trust. The Identity Passport view in the tool exists to make this comparison easy and visual.</p>
+    <p>That same moment is the right one to exchange a <strong>contact secret</strong>. Never send the words through the messenger you are protecting: whoever records your messages would record the secret too. A contact secret also means that only someone who knows it can produce a message the tool reports as "ML-KEM + contact secret". Messages already sent with earlier builds stay as they are; they cannot be upgraded afterwards.</p>
 
     <h3>Browser primitives used</h3>
     <p><code>crypto.subtle</code> (Web Crypto), <code>crypto.getRandomValues</code>, WebAssembly (for Argon2id), <code>localStorage</code> (for the address book and the self-test cache), and <code>showSaveFilePicker</code> where available (streaming file output on Chromium-based browsers). The startup self-test verifies the core primitives (RNG, ML-KEM, AES-GCM) before the page lets you do anything; a fuller verification panel covers SHA-3, HKDF, Argon2, and the Amulet wordlist on demand.</p>
@@ -328,7 +333,8 @@
     <h2>Get the tool</h2>
     <p class="section-sub">Download the file, open it, use it.</p>
     <p>Right-click and save, or open it directly in the browser:</p>
-    <p><a class="btn" href="Sovereign_Encryption_071.html">Open Sovereign Encryption &rarr;</a></p>
+    <p><a class="btn" href="Sovereign_Encryption_072.html">Open Sovereign Encryption &rarr;</a></p>
+    <p>Previous version, kept for compatibility and no longer updated: <a href="Sovereign_Encryption_071.html">build 071</a>. Use it only to write to a contact who has not upgraded yet. Build 072 opens everything build 071 produced; build 071 cannot open messages from build 072.</p>
     <p>It is a single file. You can email it to yourself, put it on a USB stick, host it on any static web server, or run it from <code>file://</code>. There is nothing else to install.</p>
   </section>
 
@@ -337,7 +343,7 @@
       <span class="donate-label">SUPPORT DEVELOPMENT</span>
       <a href="https://timeseed.io/donate" target="_blank" rel="noopener">timeseed.io/donate &rarr;</a>
     </p>
-    <p>SOVEREIGN ENCRYPTION — MIT-LICENSED, BROWSER-NATIVE, NO SERVERS. THE TOOL IS THE FILE. CURRENT BUILD: 071.</p>
+    <p>SOVEREIGN ENCRYPTION — MIT-LICENSED, BROWSER-NATIVE, NO SERVERS. THE TOOL IS THE FILE. CURRENT BUILD: 072 (VERSION 2.0).</p>
   </footer>
 
 </div>

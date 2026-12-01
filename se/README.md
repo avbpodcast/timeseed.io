@@ -10,11 +10,12 @@ No accounts. No servers. No tracking. Your private key never leaves the device.
 
 ## What it is
 
-`Sovereign_Encryption_050.html` is a self-contained web page. Open it in a modern browser and you get:
+`Sovereign_Encryption_072.html` is a self-contained web page. Open it in a modern browser and you get:
 
 - A **post-quantum keypair generator** (ML-KEM-768, FIPS 203).
 - A **text encryptor** that produces a hex blob you can paste into any chat.
-- A **file encryptor** that produces a `.locked` armored text file you can attach anywhere.
+- A **file encryptor** that produces a `.locked` file you can attach anywhere (streamed in 1 MiB chunks).
+- An optional **contact secret** per recipient (new in 2.0): 12 or more words you exchange once, in person. Messages then need both ML-KEM and the secret.
 - A **local address book** for your recipients' public keys, stored in your browser's `localStorage` only.
 - An **Identity Passport** view for visually comparing fingerprints before trusting a public key.
 
@@ -26,14 +27,15 @@ End-to-end encryption in mainstream messengers is good. It is also opaque, easy 
 
 Sovereign Encryption sits **outside** any messenger. You encrypt in your browser, paste the ciphertext into whatever messenger you happen to be using, and the recipient pastes it back into their browser to decrypt. The messenger sees only ciphertext. If the messenger is compromised, replaced, or backdoored, the content stays private — the only party that can read it is the holder of the matching private key.
 
-The cryptography is **post-quantum** by construction. A future cryptographically relevant quantum computer that breaks RSA and elliptic-curve key exchange does not break the construction used here.
+The cryptography is **post-quantum** by design: it uses ML-KEM-768, which is built to withstand a quantum computer that breaks RSA and elliptic-curve key exchange. ML-KEM is young and research on it continues, so version 2.0 adds an optional contact secret. With a contact secret set, breaking ML-KEM alone is not enough to read a message.
 
 ## Quick start
 
-1. **Open the file.** Double-click `Sovereign_Encryption_050.html` or open it from any folder. You can also host it on any static web server — it has no backend.
+1. **Open the file.** Double-click `Sovereign_Encryption_072.html` or open it from any folder. You can also host it on any static web server — it has no backend.
 2. **Step 1 — Create your identity.** Click *Generate new identity*. A keypair appears. Download the `.se.key` (private) file and keep it somewhere safe — there is no recovery. Share your public key with anyone who wants to send you messages.
 3. **Step 2 — Send.** Paste your recipient's public key (or upload their `.se.pub` file). Type a message or pick a file. Click *Encrypt*. Copy the blob or take the `.locked` file and send it through any channel.
 4. **Step 3 — Read.** Paste a blob you received (or upload a `.locked` file). Click *Decrypt*.
+5. **Optional — Contact secret.** Select a saved recipient, click *Generate words*, and give the 12 words to that person in person or on a trusted call (never through the messenger). You both type them in and click *Set secret*. The tool then reports "ML-KEM + contact secret" on every message between you.
 
 The Welcome modal walks you through the same flow on first launch and can be re-opened from local storage if needed.
 
@@ -43,38 +45,64 @@ The Welcome modal walks you through the same flow on first launch and can be re-
 | ------------------ | ------------------------------------------------------------- |
 | Key exchange       | **ML-KEM-768** (FIPS 203)                                     |
 | Symmetric cipher   | **AES-256-GCM** with a random 12-byte IV per message          |
-| Key derivation     | **HKDF-SHA-256** over the ML-KEM shared secret                |
+| Key derivation     | **HKDF-SHA-256** over the ML-KEM shared secret, followed by the 32-byte contact key when a contact secret is set; salt = SHA-256(header) |
+| Contact secret     | 12+ words → **Argon2id** (t=5, m=128 MiB, p=1), salt = SHA-256 over both public keys → 32-byte contact key (optional) |
 | Private-key wrap   | **Argon2id** (t=5, m=128 MiB, p=1) + AES-256-GCM (optional)   |
-| Fingerprint        | First 8 bytes of `SHA-256(public_key)`                        |
+| Fingerprint        | First 8 bytes of `SHA-256(public_key)`; the Identity Passport also shows the first 16 bytes |
 
 A new ephemeral KEM ciphertext + IV are generated for every message, so the same plaintext encrypts to a different blob every time.
 
-**Authenticity** is *not* built in. ML-KEM, like ECDH and RSA, provides confidentiality of the shared secret to whoever holds the matching secret key, but it does *not* by itself tell you which public key belongs to whom. Compare fingerprints by sight (the Identity Passport view) or over a channel you already trust before treating a public key as authentic.
+The contact key is stored in the address book only in encrypted form (AES-256-GCM under a key derived from your private key). The words themselves are never stored.
+
+**Authenticity** is *not* built in. ML-KEM, like ECDH and RSA, provides confidentiality of the shared secret to whoever holds the matching secret key, but it does *not* by itself tell you which public key belongs to whom. Compare fingerprints by sight (the Identity Passport view) or over a channel you already trust. A message reported as "ML-KEM + contact secret" can only come from someone who knows that secret.
+
+## Versions and compatibility
+
+| Build | Status | Writes | Reads |
+| ----- | ------ | ------ | ----- |
+| **072** (version 2.0) | current | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
+| 071 | kept for compatibility, no longer updated | text v7, file v8 | text v6, v7; files v6, v7, v8 |
+
+Build 072 opens everything earlier builds produced. Build 071 cannot open messages written by build 072. Use build 071 only to write to a contact who has not upgraded yet. Identities (`.se.key`, `.se.pub`) are the same in both.
+
+## Verify the download
+
+```
+sha256sum -c SHA256SUMS
+```
 
 ## Wire formats
 
-### Text format (v6)
+### Text format (v9)
 
 ```
-"TS4" (3 B)  +  0x06 (version)  +  0x01 (kemId = ML-KEM-768)
+"TS4" (3 B)  +  0x09 (version)  +  0x01 (kemId = ML-KEM-768)
   +  IV (12 B)
   +  ctKemLen (u16 BE)  +  ctKem (1088 B)
   +  AES-256-GCM ciphertext
 ```
 
-The whole thing is then hex-encoded for paste-into-chat use. AES-GCM additional-data (AAD) is the 1106-byte header before the ciphertext, so any tampering with the header is detected.
+The whole thing is then hex-encoded for paste-into-chat use. AES-GCM additional-data (AAD) is the 1107-byte header before the ciphertext, and the HKDF salt is `SHA-256(header)`, so any tampering with the header is detected. The header does not say whether a contact secret was used.
 
-### File format (TS4F v6)
+### File format (TS4F v9, binary, streaming)
 
-PEM-style armored text, base64 body, header lines for:
+```
+"TS4F" + 0x09 + 0x01 (kemId)
+  + ctKemLen (u16 BE) + ctKem (1088 B)
+  + baseNonce (8 B) + chunkSize (u32 BE = 1 MiB)
+  + totalSize (u64 BE) + numChunks (u32 BE)
+  + flags (1 B) + fname / mime
+  + encrypted meta block (16 B, or 1200 B with the sender's public key)
+  + AES-256-GCM ciphertext chunks
+```
 
-`Version`, `Container`, `Scheme`, `Recipient: sha256/8: <FP>`, `Sender` and `Sender-PK` (optional, included when "Let the recipient reply to me" is checked), `Created`, `File-name`, `Mime`, `File-size`, `Comment`.
+Each chunk uses nonce = `baseNonce || u32be(i)` and AAD = `SHA-256(header) || u32be(i) || lastFlag`. The sender's public key ("Let the recipient reply to me") travels inside the encrypted meta block, not in the clear header. File name and type are readable in the header.
 
 ### Key armor
 
 `-----BEGIN SOVEREIGN PUBLIC KEY-----` and `-----BEGIN SOVEREIGN PRIVATE KEY-----` blocks with `Version: 3.1`, `Scheme: ML-KEM-768`, and `Fingerprint: sha256/8: <fp>`. Private-key blocks can be passphrase-wrapped with Argon2id + AES-256-GCM, in which case the BEGIN line reads `... PRIVATE KEY (ENCRYPTED)`.
 
-**Backward compatibility:** the parser also reads the older `-----BEGIN TIMESEED PUBLIC KEY-----` / `-----BEGIN TIMESEED SECRET KEY-----` blocks produced by earlier prototype builds, so existing `.timeseed.pub` / `.timeseed.key` files still load.
+**Backward compatibility:** the parser also reads the older `-----BEGIN TIMESEED PUBLIC KEY-----` / `-----BEGIN TIMESEED SECRET KEY-----` blocks produced by earlier prototype builds, so existing `.timeseed.pub` / `.timeseed.key` files still load. Older message and file formats (text v6 / v7, armored files v6 / v7, binary files v8) still decrypt.
 
 ## Privacy
 
