@@ -10,7 +10,7 @@ No accounts. No servers. No tracking. Your private key never leaves the device.
 
 ## What it is
 
-`Sovereign_Encryption_072.html` is a self-contained web page. Open it in a modern browser and you get:
+`Sovereign_Encryption_073.html` is a self-contained web page. Open it in a modern browser and you get:
 
 - A **post-quantum keypair generator** (ML-KEM-768, FIPS 203).
 - A **text encryptor** that produces a hex blob you can paste into any chat.
@@ -31,7 +31,7 @@ The cryptography is **post-quantum** by design: it uses ML-KEM-768, which is bui
 
 ## Quick start
 
-1. **Open the file.** Double-click `Sovereign_Encryption_072.html` or open it from any folder. You can also host it on any static web server — it has no backend.
+1. **Open the file.** Double-click `Sovereign_Encryption_073.html` or open it from any folder. You can also host it on any static web server — it has no backend.
 2. **Step 1 — Create your identity.** Click *Generate new identity*. A keypair appears. Download the `.se.key` (private) file and keep it somewhere safe — there is no recovery. Share your public key with anyone who wants to send you messages.
 3. **Step 2 — Send.** Paste your recipient's public key (or upload their `.se.pub` file). Type a message or pick a file. Click *Encrypt*. Copy the blob or take the `.locked` file and send it through any channel.
 4. **Step 3 — Read.** Paste a blob you received (or upload a `.locked` file). Click *Decrypt*.
@@ -60,10 +60,11 @@ The contact key is stored in the address book only in encrypted form (AES-256-GC
 
 | Build | Status | Writes | Reads |
 | ----- | ------ | ------ | ----- |
-| **072** (version 2.0) | current | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
+| **073** (version 2.0) | current | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
+| 072 (version 2.0) | superseded by 073, fully compatible with it | text v9, file v9 | text v6, v7, v9; files v6, v7, v8, v9 |
 | 071 | kept for compatibility, no longer updated | text v7, file v8 | text v6, v7; files v6, v7, v8 |
 
-Build 072 opens everything earlier builds produced. Build 071 cannot open messages written by build 072. Use build 071 only to write to a contact who has not upgraded yet. Identities (`.se.key`, `.se.pub`) are the same in both.
+Version 2.0 (builds 072 and 073) opens everything earlier builds produced. Build 071 cannot open messages written by version 2.0. Build 073 differs from 072 only in the contact-secret controls (readable words, a copy button, a clear colour when a secret is set). Use build 071 only to write to a contact who has not upgraded yet. Identities (`.se.key`, `.se.pub`) are the same in both.
 
 ## Verify the download
 
